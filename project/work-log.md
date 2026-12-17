@@ -10,6 +10,20 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-17 · Claude Code (INTV-6: CI)
+**Done:**
+- Added `.github/workflows/checks.yml`: on pushes to `next` and on pull requests, one job runs `scripts/lint.sh` (Python 3.13) and another runs pytest on Python 3.11 and 3.13 (Raspberry Pi OS Bookworm and Trixie). Permissions are read-only. A failing job marks the push or PR as failing.
+- Checked locally: the YAML parses; a fresh virtual environment built from `requirements-dev.txt` passes lint and all 14 tests.
+
+**Not verified:**
+- The workflow has not run on GitHub, because nothing is pushed. Only Python 3.15 is installed here, so 3.11 and 3.13 are untested.
+- Still missing from INTV-6's goal: the install check (needs the INTV-5 spike) and browser tests (INTV-40).
+
+**Plane changes this session:** INTV-6 to In Progress, then In Review.
+
+**Open questions:**
+- Benji: push `next` (or open a PR) to see the first run. Handback PRs to upstream should leave `.github/` out unless Greig wants it (D-001, D-007).
+
 ## 2026-12-17 · Claude Code (INTV-4: test harness)
 **Done:**
 - Added `tests/` with pytest: a fake Arduino on the I2C bus (healthy replies by default; a faulty-RTC `20000000`, an I2C read failure and failed writes can be switched on), a fake `gphoto2` whose camera isn't connected, and a conftest that loads `intvlm8r.py.new` unchanged (D-011). 14 tests pass in under a second.
