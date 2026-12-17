@@ -21,7 +21,9 @@ This project follows the `product-deputy` skill. **Tracking:** plane. **Commits:
 - Plane project `INTV` (see below): the live work.
 
 ## Commands
-TBD: set up by INTV-3 (lint), INTV-4 (tests) and INTV-6 (CI). Until then there is no test suite; the app needs a Pi, camera and Arduino to run.
+One-off setup: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
+- Lint (ruff and shellcheck): `scripts/lint.sh`. Settings are in `pyproject.toml` and `.shellcheckrc`; the ignored rules are a baseline paid down by INTV-38.
+- Tests: TBD, set up by INTV-4. CI: TBD, INTV-6. The app itself needs a Pi, camera and Arduino to run.
 
 ## How work happens here
 - **Check the repo first.** Other sessions (Benji, Claude in chat) change the repo too. Before writing, run `git status` and `git log`, make sure you're on `next`, re-read any file you're about to change, and edit only the part you mean to change. Take the next decision or ADR number from the repo as it stands just before you write.

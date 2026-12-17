@@ -10,6 +10,18 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-17 · Claude Code (INTV-3: lint)
+**Done:**
+- Added ruff (E4, E7, E9, F) and shellcheck (warnings and errors) with one command, `scripts/lint.sh`, plus `pyproject.toml`, `.shellcheckrc`, `requirements-dev.txt` and a `.gitignore`. It lints `intvlm8r.py.new` too. A seeded undefined name and unsafe shell were both caught.
+- Baselined upstream's existing findings in the config files rather than the code (79 Python, 481 shell warnings). No application code was changed.
+
+**Decided:** D-010 (proposed: baseline then tighten).
+
+**Plane changes this session:** INTV-3 to In Progress. Created INTV-38 (chore, tech-debt: pay down the baseline) and INTV-39 (bug, upstream, low: three real shellcheck errors in `setup.sh`).
+
+**Open questions:**
+- Benji: confirm D-010. CI wiring is INTV-6.
+
 ## 2026-12-17 · Claude Code (INTV-2: architecture as found)
 **Done:**
 - Surveyed the Flask app, Celery tasks, helper scripts, systemd units, nginx site, `setup.sh` and the Arduino I2C handlers, and wrote [architecture.md](architecture.md): overview diagram, Pi and Arduino contract, web tier and routes, background work, scripts and timers, install and upgrade, where state lives, dependencies, and 11 open questions for upstream. No code was changed.

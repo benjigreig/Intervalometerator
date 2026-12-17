@@ -12,7 +12,7 @@ Every significant product, design, architecture and process decision, with the c
 |---|---|
 | [Product](#product) | D-001, D-002 |
 | [Architecture and platform](#architecture-and-platform) | none yet |
-| [Ways of working](#ways-of-working) | D-003 to D-009 |
+| [Ways of working](#ways-of-working) | D-003 to D-010 |
 
 ---
 
@@ -130,3 +130,17 @@ _None yet. Hard-to-undo choices (for example the web framework, background tasks
 **Why:** Pulling upstream changes stays trivial (update `master`, then merge into `next`), the divergence is always visible (`git diff master..next`), and handback PRs can be cut from `next` against upstream `master`.
 
 **Consequences:** Never commit our work to `master`. Merge `master` into `next` regularly to limit drift (D-001).
+
+### D-010 · Lint starts green by baselining upstream's findings, then tightens
+**Date:** 2026-12-17 · **Decided by:** Claude Code, under INTV-3's acceptance criteria (fix in small commits *or* baseline with a ticket); Benji to confirm on review · **Status:** Proposed · **Links:** INTV-3, INTV-38, INTV-39
+
+**Decision:** Lint with ruff (rules E4, E7, E9 and F) and shellcheck (warnings and errors). Upstream v5.0.2 already breaks some of these rules, so those rules are switched off in `pyproject.toml` and `.shellcheckrc`, each with its count at 2026-12-17, and INTV-38 removes them one at a time. No upstream code was changed to get a green start. Real bugs found in the baseline are filed as tickets instead (INTV-39).
+
+**Alternatives considered:**
+- Fix every finding first (79 Python, 481 shell): a very large change to untested code, which also makes later upstream merges harder.
+- Silence findings with inline `# noqa` and `# shellcheck disable` comments: puts fork-only noise in files we hope to hand back.
+- A wider rule set from day one (ruff 0.17 reports 257 findings by default, mostly style): more to read than to act on.
+
+**Why:** the checks have to be green before they can block a bad change (US-17), and a baseline kept in the config files, not in the code, keeps the diff against upstream clean. New findings in rules that are on still fail.
+
+**Consequences:** the ignore lists are debt and are tracked by INTV-38. The Python rules that change behaviour (E711, E712, E722) wait for the INTV-4 tests.

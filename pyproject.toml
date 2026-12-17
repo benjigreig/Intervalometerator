@@ -1,0 +1,30 @@
+# Tooling configuration for the fork. The app itself is not a Python package: it runs on a Pi
+# from ~/www, installed by "Raspberry Pi/setup.sh". See project/architecture.md.
+
+[tool.ruff]
+# Raspberry Pi OS Bookworm ships Python 3.11 (Trixie 3.13), so lint against the older of the two.
+target-version = "py311"
+line-length = 140
+# The web app's source file really is "intvlm8r.py.new" (upstream's upgrade mechanism copies it to
+# "intvlm8r.py"), so ruff has to be told to treat it as Python.
+extend-include = ["*.py.new"]
+extend-exclude = [".venv", "docs/obsolete"]
+
+[tool.ruff.lint]
+# Start narrow and green: syntax errors (E9), import and statement errors (E4, E7) and pyflakes (F).
+select = ["E4", "E7", "E9", "F"]
+# Baselined at upstream v5.0.2 (79 findings on 2026-12-17). Each rule below is ignored until INTV-38
+# pays it down, one rule per commit. Counts are findings at that date.
+ignore = [
+    "E701",  #  5: multiple statements on one line (colon)
+    "E703",  #  7: useless semicolon
+    "E711",  # 19: comparison to None with ==
+    "E712",  # 12: comparison to True/False with ==
+    "E722",  # 18: bare except
+    "F401",  # 10: unused import
+    "F541",  #  2: f-string without placeholders
+    "F841",  #  6: unused variable
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

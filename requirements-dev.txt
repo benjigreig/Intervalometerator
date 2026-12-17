@@ -1,0 +1,5 @@
+# Developer tools for linting and tests. Not installed on the Pi.
+# Set up with: python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+ruff~=0.17
+shellcheck-py~=0.12
+pytest~=9.0

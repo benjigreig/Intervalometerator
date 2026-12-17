@@ -1,0 +1,14 @@
+# ShellCheck settings for the fork's shell scripts (setup.sh, myIp.sh).
+# scripts/lint.sh runs shellcheck with "-S warning", so style and info findings (for example SC2086,
+# unquoted variables, 578 of them in setup.sh) are not reported until INTV-38 decides how far to go.
+#
+# Codes disabled below are the baseline at upstream v5.0.2 (2026-12-17); INTV-38 pays them down.
+# Counts are findings in setup.sh and myIp.sh.
+#   SC2027  447  surrounding quotes in "$GREEN"text"$RESET" colour strings (harmless pattern)
+#   SC2155   21  declare and assign separately
+#   SC2034    3  variable appears unused
+#   SC2154    2  variable referenced but not assigned
+#   SC2100, SC2053, SC2128, SC2041, SC1078, SC2336: one or two each (9 in total)
+#   SC2078    1  constant test: 'if [ /etc/udev/rules.d/99-com.rules ]' needs -f (setup.sh:727). A real bug: INTV-39
+#   SC2104    2  'continue' outside a loop inside a function (setup.sh:1676, 1684). A real bug: INTV-39
+disable=SC2027,SC2155,SC2034,SC2154,SC2100,SC2053,SC2128,SC2041,SC1078,SC2336,SC2078,SC2104
