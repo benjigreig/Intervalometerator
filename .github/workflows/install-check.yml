@@ -91,19 +91,26 @@ jobs:
             # Pi OS Lite no longer ships a default 'pi' user, so make one the way the docs expect:
             id pi || useradd --create-home --shell /bin/bash pi
             echo 'pi ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/010_pi-nopasswd
-            ls /home/pi/Intervalometerator | head
+            # The documented start (docs/step1-setup-the-Pi.md): a venv, then the repo files into ~.
+            # setup.sh insists on an active venv on Bookworm and later, before it looks at its arguments.
+            apt-get update
+            apt-get install -y python3-venv git
+            sudo -u pi bash -c 'cd ~ && python3 -m venv venv'
+            cp -r "/home/pi/Intervalometerator/Raspberry Pi/." /home/pi/
+            chown -R pi:pi /home/pi
+            # git doesn't store setup.sh as executable (the docs have users chmod it), so run it through bash.
+            run_setup() { sudo -u pi bash -c "cd ~ && source venv/bin/activate && sudo -E bash ./setup.sh $*"; }
             if [ "${{ inputs.stage || 'check' }}" = check ]; then
-              cd "/home/pi/Intervalometerator/Raspberry Pi"
-              bash -n setup.sh && echo "setup.sh parses"
-              ./setup.sh || true     # no argument: should print the usage line and exit 1
-              ./setup.sh test || true
+              bash -n /home/pi/setup.sh && echo "setup.sh parses"
+              # No argument: should print the usage line and exit 1.
+              set +e; out=$(run_setup 2>&1); rc=$?; set -e
+              echo "$out"; echo "exit code $rc"
+              [ "$rc" -eq 1 ] && echo "$out" | grep -q "No option specified"
+              # 'test' on a system with nothing installed should report both PASS and FAIL lines.
+              out=$(run_setup test 2>&1); echo "$out"
+              echo "$out" | grep -q "PASS:" && echo "$out" | grep -q "FAIL:"
             else
-              # The documented sequence (docs/step1-setup-the-Pi.md): venv, repo files into ~, then 'start'.
-              apt-get update && apt-get install -y python3-venv git
-              sudo -u pi bash -c 'cd ~ && python3 -m venv venv'
-              cp -r "/home/pi/Intervalometerator/Raspberry Pi/." /home/pi/
-              chown -R pi:pi /home/pi
               # Answer the one prompt ("press return to continue") and the reboot prompt ("n"):
-              printf '\nn\n' | sudo -u pi bash -c 'cd ~ && source venv/bin/activate && sudo -E ./setup.sh start'
-              sudo -u pi bash -c 'cd ~ && source venv/bin/activate && sudo -E ./setup.sh test'
+              printf '\nn\n' | run_setup start
+              run_setup test
             fi
