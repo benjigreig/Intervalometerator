@@ -21,7 +21,6 @@ ignore = [
     "E712",  # 12: comparison to True/False with ==
     "E722",  # 18: bare except
     "F401",  # 10: unused import
-    "F541",  #  2: f-string without placeholders
     "F841",  #  6: unused variable
 ]
 

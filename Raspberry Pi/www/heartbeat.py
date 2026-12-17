@@ -101,7 +101,7 @@ def initiateHeartbeat(url):
         except Exception as e:
             log(f'initiateHeartbeat() Unhandled web error: {e}')
     else:
-        log(f'initiateHeartbeat() exited. No heartbeatUrl')
+        log('initiateHeartbeat() exited. No heartbeatUrl')
     return statusCode
 
 

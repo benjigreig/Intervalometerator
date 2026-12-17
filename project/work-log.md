@@ -10,6 +10,14 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-17 · Claude Code (INTV-38: lint baseline, first two rules)
+**Done:**
+- Removed two rules from the ruff baseline, one per commit, each behaviour-preserving with lint and all 14 tests passing: E703 (7 useless semicolons, `2d77b66`) and F541 (2 f-strings with nothing to substitute). Python findings in the baseline: 79 down to 70.
+
+**Left in INTV-38:** E711 (19), E722 (18), E712 (12), F401 (10), F841 (6), E701 (5), and the shellcheck codes. E711, E712 and E722 change behaviour in edge cases, so they wait for tests of the code they touch; F401 and F841 need a check that nothing relies on an import or variable for its side effects.
+
+**Plane changes this session:** INTV-38 to In Progress (stays there).
+
 ## 2026-12-17 · Claude Code (INTV-6: CI)
 **Done:**
 - Added `.github/workflows/checks.yml`: on pushes to `next` and on pull requests, one job runs `scripts/lint.sh` (Python 3.13) and another runs pytest on Python 3.11 and 3.13 (Raspberry Pi OS Bookworm and Trixie). Permissions are read-only. A failing job marks the push or PR as failing.

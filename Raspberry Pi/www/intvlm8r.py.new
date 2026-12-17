@@ -1279,7 +1279,7 @@ def thermal():
                 Temps24.append({'hour' : str(i), 'temp' : freezing })
         templateData.update({'Temps24' : Temps24})
     else:
-        app.logger.debug(f'Arduino version is too old for Temps24 display in /thermal')
+        app.logger.debug('Arduino version is too old for Temps24 display in /thermal')
     # End Temps24
     # ---------------------------------------------------------------
     # Start Volts24
