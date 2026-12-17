@@ -1,0 +1,102 @@
+# Proof of concept for INTV-5: can CI run Raspberry Pi installer steps without a Pi?
+# See project/research/installer-testing-in-ci.md. Manual only (Actions tab > Run workflow) until it is
+# proven, so it can't make normal pushes fail. Not part of the "Checks" workflow yet.
+#
+# How it works: it downloads a pinned 32-bit Raspberry Pi OS Lite image, checks its hash, mounts it and
+# runs commands inside it under QEMU user-mode emulation (a chroot, not a booted system), pretending to be
+# a Pi Zero W (arm1176). So real Raspberry Pi OS packages and a real armv6 userland are used, but there is
+# no systemd, kernel, I2C bus or GPIO: services can be installed and enabled, not started.
+name: Install check (proof of concept)
+
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: "Raspberry Pi OS release"
+        type: choice
+        options: [trixie, bookworm]
+        default: trixie
+      stage:
+        description: "How far to go: 'check' only inspects the system and runs 'setup.sh test'; 'start' runs 'setup.sh start' (slow, may fail)"
+        type: choice
+        options: [check, start]
+        default: check
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ inputs.os }}, ${{ inputs.stage }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      # Pinned downloads (32-bit 'Lite', as docs/step1-setup-the-Pi.md asks). The hashes come from the
+      # .sha256 files beside each image on downloads.raspberrypi.com.
+      TRIXIE_URL: https://downloads.raspberrypi.com/raspios_lite_armhf/images/raspios_lite_armhf-2026-04-21/2026-04-21-raspios-trixie-armhf-lite.img.xz
+      TRIXIE_SHA256: f393b8bc3fc49aef49ddc5d5af124333002f34e4b23ede439789145e5280d210
+      BOOKWORM_URL: https://downloads.raspberrypi.com/raspios_oldstable_lite_armhf/images/raspios_oldstable_lite_armhf-2026-04-14/2026-04-13-raspios-bookworm-armhf-lite.img.xz
+      BOOKWORM_SHA256: 265dfcd2a032ef01c224e8f9fc03b5fd0e31d3a5038f7e578cc5f01e22bc74a9
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Choose the image
+        run: |
+          if [ "${{ inputs.os }}" = bookworm ]; then
+            echo "IMAGE_URL=$BOOKWORM_URL"   >> "$GITHUB_ENV"
+            echo "IMAGE_SHA256=$BOOKWORM_SHA256" >> "$GITHUB_ENV"
+          else
+            echo "IMAGE_URL=$TRIXIE_URL"     >> "$GITHUB_ENV"
+            echo "IMAGE_SHA256=$TRIXIE_SHA256" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cache the image
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/pi-os.img.xz
+          key: pi-os-${{ env.IMAGE_SHA256 }}
+
+      - name: Download the image and check its hash
+        run: |
+          # Kept outside the workspace, because the action copies the whole workspace into the image.
+          cd "$RUNNER_TEMP"
+          if [ ! -f pi-os.img.xz ]; then
+            curl --fail --location --silent --show-error --output pi-os.img.xz "$IMAGE_URL"
+          fi
+          echo "$IMAGE_SHA256  pi-os.img.xz" | sha256sum --check
+
+      # Pinned to a commit on main (2026-09-26), as the last tagged release (v2.6.5) is from May 2024.
+      - name: Run inside the Pi OS image (emulated Pi Zero W)
+        uses: pguyot/arm-runner-action@45f370abd7eed1b20397277e5ec0cb0a31adb026
+        with:
+          base_image: file://${{ runner.temp }}/pi-os.img.xz
+          cpu: arm1176
+          cpu_info: cpuinfo/raspberrypi_zero_w
+          image_additional_mb: 2048
+          copy_repository_path: /home/pi/Intervalometerator
+          shell: /bin/bash
+          exit_on_fail: yes
+          commands: |
+            set -euxo pipefail
+            . /etc/os-release
+            echo "OS: $PRETTY_NAME"; uname -m; python3 --version
+            # Pi OS Lite no longer ships a default 'pi' user, so make one the way the docs expect:
+            id pi || useradd --create-home --shell /bin/bash pi
+            echo 'pi ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/010_pi-nopasswd
+            ls /home/pi/Intervalometerator | head
+            if [ "${{ inputs.stage }}" = check ]; then
+              cd "/home/pi/Intervalometerator/Raspberry Pi"
+              bash -n setup.sh && echo "setup.sh parses"
+              ./setup.sh || true     # no argument: should print the usage line and exit 1
+              ./setup.sh test || true
+            else
+              # The documented sequence (docs/step1-setup-the-Pi.md): venv, repo files into ~, then 'start'.
+              apt-get update && apt-get install -y python3-venv git
+              sudo -u pi bash -c 'cd ~ && python3 -m venv venv'
+              cp -r "/home/pi/Intervalometerator/Raspberry Pi/." /home/pi/
+              chown -R pi:pi /home/pi
+              # Answer the one prompt ("press return to continue") and the reboot prompt ("n"):
+              printf '\nn\n' | sudo -u pi bash -c 'cd ~ && source venv/bin/activate && sudo -E ./setup.sh start'
+              sudo -u pi bash -c 'cd ~ && source venv/bin/activate && sudo -E ./setup.sh test'
+            fi
