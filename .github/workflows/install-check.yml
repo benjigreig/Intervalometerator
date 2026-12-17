@@ -4,7 +4,7 @@
 #
 # Two ways to start it. GitHub only offers "Run workflow" for workflows on the default branch (master,
 # which mirrors upstream and gets none of our work, D-009), so while this lives on next it also runs
-# by itself, with the defaults (trixie, check), when a push to next changes this file.
+# by itself, with the defaults (trixie, start: the real install), when a push to next changes this file.
 #
 # How it works: it downloads a pinned 32-bit Raspberry Pi OS Lite image, checks its hash, mounts it and
 # runs commands inside it under QEMU user-mode emulation (a chroot, not a booted system), pretending to be
@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   install:
-    name: ${{ inputs.os || 'trixie' }}, ${{ inputs.stage || 'check' }}
+    name: ${{ inputs.os || 'trixie' }}, ${{ inputs.stage || 'start' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -100,7 +100,7 @@ jobs:
             chown -R pi:pi /home/pi
             # git doesn't store setup.sh as executable (the docs have users chmod it), so run it through bash.
             run_setup() { sudo -u pi bash -c "cd ~ && source venv/bin/activate && sudo -E bash ./setup.sh $*"; }
-            if [ "${{ inputs.stage || 'check' }}" = check ]; then
+            if [ "${{ inputs.stage || 'start' }}" = check ]; then
               bash -n /home/pi/setup.sh && echo "setup.sh parses"
               # No argument: should print the usage line and exit 1.
               set +e; out=$(run_setup 2>&1); rc=$?; set -e
