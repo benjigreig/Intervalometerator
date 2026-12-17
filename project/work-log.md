@@ -10,6 +10,23 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-18 · Claude Code (INTV-5: first install-check results)
+**Done:**
+- Ran the proof of concept twice on Trixie (`check` stage). Run 1 went green but was invalid: `setup.sh` hit `Permission denied` (no executable bit in git) and my `|| true` hid it; I called it a pass before reading the log. Fixed in `a2ca98b` (run through bash, create the venv first, assert on output). Run 2 is a real pass: `setup.sh` ran under emulated ARMv6, printed its usage line with exit 1, and `setup.sh test` gave the expected PASS and FAIL lines. About 2.5 minutes each.
+- Recorded both runs in [research/installer-testing-in-ci.md](research/installer-testing-in-ci.md).
+- **Finding:** `setup.sh test` prints "PASS: nginx service is running" (and three more) on a system with nothing installed, because a chroot ignores `systemctl is-active`. A CI check can't use those lines; it must assert on files and enabled units.
+
+**Not done:** the `start` stage (the real install), the libgphoto2 build time, and Bookworm have not run. The recommendation stays provisional.
+
+**Decided:** nothing.
+
+**Plane changes this session:** none beyond the earlier INTV-5 comment and In Progress move; a result comment added.
+
+**Open questions:**
+- Benji: run `start` next (slow, unknown length)? I'd run Bookworm `check` in the same push.
+
+---
+
 ## 2026-12-17 · Claude Code (INTV-5: installer testing in CI, spike in progress)
 **Done:**
 - Researched four ways to test `setup.sh` without a Pi and wrote [research/installer-testing-in-ci.md](research/installer-testing-in-ci.md): the options compared, what the installer needs, what an install check could and couldn't prove, a dependency assessment (D-008) for `pguyot/arm-runner-action`, and a provisional recommendation (Pi OS 32-bit image in a QEMU chroot, on Bookworm and Trixie).

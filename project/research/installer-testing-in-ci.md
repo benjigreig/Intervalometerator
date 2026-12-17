@@ -5,7 +5,7 @@ Evidence for INTV-5 (a spike), kept under D-006. It compares ways to run `setup.
 
 - **Checked** means read from a source or fetched during this spike (link given).
 - **(unverified)** means from memory or inference, not seen running.
-- **Status of the proof of concept:** written, linted and committed, **not yet run**. Nothing in the results section is a run result until it says so.
+- **Status of the proof of concept:** the `check` stage has run on Trixie and passed. The `start` stage (the real install) and Bookworm have **not** run. Each result below names its run.
 
 ## The question
 How can CI check that a fresh install and an upgrade work, without real Pi hardware? Timebox: half a day of research and one proof of concept.
@@ -56,7 +56,15 @@ Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f
 - `start`: follows the documented sequence (venv, repo files into `~`, `sudo ./setup.sh start`), feeding the two prompts. Expected to be slow, and may fail on the gphoto2 build or on things the chroot lacks.
 
 ### Results
-*None yet.* To be filled in after the first runs, with run links, durations, and what failed.
+**Run 1** ([50058645625](https://github.com/benjigreig/Intervalometerator/actions/runs/50058645625), Trixie, `check`, commit `23b7f01`): green in 2 min 26 s, but **not a valid result**. `setup.sh` failed with `Permission denied` (git stores it without the executable bit) and my `|| true` hid it. It did show the emulation works: `Raspbian GNU/Linux 13 (trixie)`, `armv6l`, Python 3.13.5, the pinned image passing its hash check, and the repository copied in. I called it a pass before reading the log; the log showed otherwise.
+
+**Run 2** ([50059626714](https://github.com/benjigreig/Intervalometerator/actions/runs/50059626714), Trixie, `check`, commit `a2ca98b`): green in 2 min 35 s, with assertions this time.
+- `setup.sh` ran under emulated ARMv6 inside the venv, detected `'trixie' (13)`, and printed "Virtual environment active".
+- With no argument it printed the usage line and exited 1, as asserted.
+- `setup.sh test` on a bare system printed PASS for "desktop OS not installed" and FAIL for each missing file (nginx site, the units, `i2c_arm_baudrate`, `i2c-dev`), as asserted.
+- **A false PASS to know about:** it also printed `PASS: nginx service is running` (and intvlm8r, celery, redis) on a system with none of them installed. In a chroot, `systemctl is-active` is ignored and reports success (`Running in chroot, ignoring command 'is-active'`). So **`setup.sh test` can't be trusted for "is the service running" in this setup**. A CI check must assert on files and enabled units instead, or on its own checks.
+
+**What this proves:** the emulated Pi Zero W environment starts quickly (about 2.5 minutes including the 580 MB download, with the image cached on later runs), and `setup.sh` runs in it. **What it doesn't prove yet:** that `setup.sh start` completes, how long the libgphoto2 build takes, whether `systemctl enable` works in the chroot, or anything on Bookworm.
 
 ## Provisional recommendation (to confirm after the runs)
 1. **Use option A as the install check in CI**, on both Bookworm and Trixie 32-bit, scoped to "installs cleanly and files are in place", run on pull requests that touch `setup.sh` or the service files, and nightly (not on every push, if it takes long).
@@ -72,7 +80,8 @@ Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f
 - **Risk:** it runs with `sudo` on the runner and executes whatever commands we give it. Pinned to a commit SHA, as for any third-party action; review the diff before moving the pin.
 
 ## Open questions
-- Does the Zero W emulation (`arm1176`) cope with building and running everything `setup.sh start` needs? Only a run will say.
+- Does the Zero W emulation (`arm1176`) cope with building and running everything `setup.sh start` needs? Only a `start` run will say.
+- How should the install check assert success, given that `setup.sh test` reports services as running inside a chroot?
 - How long does the libgphoto2 build take under emulation, and can the result be cached between runs?
 - Should an unattended install mode (no prompts) be part of US-01? The CI workaround is two piped answers.
 - Is Bookworm (oldstable) still worth testing once Trixie is current? The docs say both are supported.
