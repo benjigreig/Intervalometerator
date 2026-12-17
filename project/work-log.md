@@ -10,6 +10,21 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-17 · Claude Code (INTV-5: installer testing in CI, spike in progress)
+**Done:**
+- Researched four ways to test `setup.sh` without a Pi and wrote [research/installer-testing-in-ci.md](research/installer-testing-in-ci.md): the options compared, what the installer needs, what an install check could and couldn't prove, a dependency assessment (D-008) for `pguyot/arm-runner-action`, and a provisional recommendation (Pi OS 32-bit image in a QEMU chroot, on Bookworm and Trixie).
+- Wrote `.github/workflows/install-check.yml`, a manual-only proof of concept. Its action inputs were read from the action's own `action.yml`, the image URLs and hashes were fetched (headers only), and actionlint passes.
+- Key findings: the docs require 32-bit Pi OS (Zero W is ARMv6), so GitHub's arm64 runners can't test the main hardware; the installer needs only two piped answers to run unattended; and `setup.sh` always builds libgphoto2 from source on a clean image, which will be slow under emulation (ties into INTV-8).
+
+**Not done:** the proof of concept has **not run**. The note's results section says so.
+
+**Decided:** nothing. The recommendation is provisional and feeds the installer ADR (INTV-7).
+
+**Plane changes this session:** INTV-5 to In Progress (stays there until the runs).
+
+**Open questions:**
+- Benji: push `next`, then say whether I may trigger the workflow with `gh workflow run` (it starts a CI job in your repository; free on public repositories).
+
 ## 2026-12-17 · Claude Code (INTV-38: lint baseline, first two rules)
 **Done:**
 - Removed two rules from the ruff baseline, one per commit, each behaviour-preserving with lint and all 14 tests passing: E703 (7 useless semicolons, `2d77b66`) and F541 (2 f-strings with nothing to substitute). Python findings in the baseline: 79 down to 70.

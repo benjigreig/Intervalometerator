@@ -1,0 +1,84 @@
+# Research: how to test the installer in CI
+
+## How to read this file
+Evidence for INTV-5 (a spike), kept under D-006. It compares ways to run `setup.sh` in CI without a Pi, says what was checked and what wasn't, and ends with a provisional recommendation. **It is not a decision.** The decision belongs in the installer ADR (INTV-7), which this feeds, along with US-01, US-05 and US-17.
+
+- **Checked** means read from a source or fetched during this spike (link given).
+- **(unverified)** means from memory or inference, not seen running.
+- **Status of the proof of concept:** written, linted and committed, **not yet run**. Nothing in the results section is a run result until it says so.
+
+## The question
+How can CI check that a fresh install and an upgrade work, without real Pi hardware? Timebox: half a day of research and one proof of concept.
+
+## What the installer needs from its environment
+Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f3e7`):
+
+| Need | Evidence | Matters because |
+|---|---|---|
+| **32-bit** Raspberry Pi OS Lite (Trixie or Bookworm) | docs step 1 asks for the 32-bit image; the Pi Zero W is ARMv6 and can't run 64-bit | CI that is only 64-bit would miss the main hardware |
+| Run as root, with `SUDO_USER` set, from the user's home, inside a Python venv | `setup.sh:2429-2442` and the docs' `python3 -m venv venv` step | CI must create a user (`pi`) and the venv first |
+| One interactive prompt in `start`, one at the end (`prompt_for_reboot`) | `setup.sh:196`, `2403-2417` | Can be fed with `printf '\nn\n'`; an unattended mode would be cleaner (US-01) |
+| `chg_web_login` prompts for a login and password on a new install | `setup.sh:1219-1292` | The `web` step needs scripted answers |
+| `apt` and `pip` network access | throughout | Needs the real network; slow but fine |
+| **Builds libgphoto2 and python-gphoto2 from source** when the packaged version is behind | `setup.sh:326-390` | Under emulation this is the slowest part (see below) |
+| systemd units installed and **enabled**, nginx site written, cron entries added | `setup.sh:793-980` | Enabling works without a running systemd; starting does not |
+| Device-tree overlays written to `/boot/firmware/config.txt` | `setup.sh:1115-1145` | A file edit, so testable |
+| I2C bus, GPIO, USB camera, hostapd and NetworkManager behaviour | `setup.sh` access-point code, the app | **Cannot** be tested without hardware or a booted kernel |
+
+`setup.sh test` (`test_install`, line 1945) already prints PASS/FAIL for installed files, so a CI check can use it as an assertion.
+
+## Options compared
+
+| Option | Covers | Cost and speed | Main limits |
+|---|---|---|---|
+| **A. Pi OS image in a QEMU user-mode chroot** (the `arm-runner-action` approach) on a normal x86 runner | Real Raspberry Pi OS 32-bit userland, real `apt` and `pip`, can emulate an ARMv6 Pi Zero W CPU (`arm1176`) | Free for public repositories; emulated, so slow (see libgphoto2 below) | No kernel or systemd running: services can be installed and enabled, not started. No I2C, GPIO or USB. User-mode emulation is less polished than full-system emulation and can crash on unsupported features (Debian wiki, Arch bug reports) |
+| **B. Boot a Pi OS Lite image under full-system QEMU** | Real boot, real systemd, so services could really start | Much slower; needs a kernel and device tree matched to the QEMU machine type *(unverified)* | QEMU's Raspberry Pi machines don't emulate the I2C devices, USB camera or Wi-Fi *(unverified)*. More moving parts to maintain than option A for little extra coverage of what we can test |
+| **C. GitHub's arm64 hosted runners** (`ubuntu-24.04-arm`) running Debian/Pi OS arm64 natively | Fast, real arm64 Pi OS userland; the Zero 2 W and Pi 3/4/5 on a 64-bit OS | Free and unlimited for public repositories (GA August 2025, 4 vCPU), and available for private ones from January 2026 (GitHub changelog) | **Not 32-bit ARMv6/armhf.** I believe the CPUs used can't run 32-bit ARM code at all, so the Pi Zero W's OS can't be tested natively *(unverified)*. Still no systemd or I2C in a container |
+| **D. Self-hosted runner on a real Pi** (with the Arduino and camera attached) | Everything, including I2C, GPIO and USB | Hardware and upkeep; Benji's time | Runs code on a device on Benji's network. On a public repository, pull requests from forks could run arbitrary code on it unless the setup is locked down. Fits an occasional manual run, not every push |
+
+### What the evidence says about option A
+- **The action:** [pguyot/arm-runner-action](https://github.com/pguyot/arm-runner-action) runs commands inside a Raspberry Pi OS image mounted as a chroot under QEMU user-mode. Checked: BSD-3-Clause licence, 182 stars, 14 open issues, not archived, and the default branch was updated on 2026-09-26. The last **tagged** release, v2.6.5, is from 2024-05-31, so the proof of concept pins a commit on `main` instead.
+- **CPU:** the `cpu` input can be `arm1176`, and `cpu_info: cpuinfo/raspberrypi_zero_w` fakes `/proc/cpuinfo` for a Zero W. Checked in its README.
+- **Images:** it accepts any `http(s)://` or `file://` image. Its named dated images are old (Buster and Bullseye), and `raspios_lite:latest` moves with each release, so the proof of concept downloads pinned images itself and checks their SHA-256 (the action does not check hashes).
+- **Pinned images, checked with `HEAD` requests** (nothing downloaded): the Trixie 32-bit Lite image dated 2026-04-21 (about 582 MB) and the Bookworm 32-bit Lite (oldstable) image dated 2026-04-13 (about 521 MB), both on `downloads.raspberrypi.com` with `.sha256` files beside them. Both are the newest I found at the time (a mirror's list of images pointed to them); I didn't check the official page.
+- **Not found:** a known report of a Pi installer script like this one running in the action. Treat compatibility as unproven until the proof of concept has run.
+
+### Why the libgphoto2 build matters
+`setup.sh` compares the installed libgphoto2 and python-gphoto2 with the latest releases and **builds from source** if it is behind (`setup.sh:326-390`). On a clean image it will always build. Compiling a large C library under user-mode emulation is slow *(unverified, probably an hour or more; a GitHub job is limited to six hours)*. This is the strongest reason to treat INTV-8 (how gphoto2 is installed) as part of the CI story: a prebuilt or pinned package would make the install check fast.
+
+## What an install check could and couldn't prove
+- **Could:** a fresh install on Bookworm and Trixie finishes without error; files, units, the nginx site and cron entries end up in place (`setup.sh test`); an upgrade over a previous install keeps the secret key and users (US-05) by installing twice with a change between.
+- **Couldn't:** that services actually start, that I2C and GPIO work, the shutdown handshake, camera transfers, and access-point mode. Those remain manual checks on a Pi (`[install]` scenarios that need hardware stay `[review]` in the stories).
+
+## Proof of concept
+`.github/workflows/install-check.yml`, manual only (`workflow_dispatch`), so it can't fail normal pushes. Inputs: `os` (trixie or bookworm) and `stage` (`check` or `start`).
+- `check`: boots the image's userland, creates the `pi` user, checks `setup.sh` parses, runs it with no argument (expects the usage line) and runs `setup.sh test` (expects FAILs, since nothing is installed). This answers whether the approach works at all.
+- `start`: follows the documented sequence (venv, repo files into `~`, `sudo ./setup.sh start`), feeding the two prompts. Expected to be slow, and may fail on the gphoto2 build or on things the chroot lacks.
+
+### Results
+*None yet.* To be filled in after the first runs, with run links, durations, and what failed.
+
+## Provisional recommendation (to confirm after the runs)
+1. **Use option A as the install check in CI**, on both Bookworm and Trixie 32-bit, scoped to "installs cleanly and files are in place", run on pull requests that touch `setup.sh` or the service files, and nightly (not on every push, if it takes long).
+2. **Add option C only if** a 64-bit install path is supported (INTV-7 decides).
+3. **Keep option D** as an optional manual run for releases, and keep hardware behaviour as a manual checklist.
+4. **Skip option B** unless the proof of concept shows something option A can't cover that matters.
+
+## Dependency assessment: `pguyot/arm-runner-action` (D-008)
+- **Maintainers:** the repository owner (`pguyot`), with recent commits from a DietPi maintainer *(checked in the commit history)*.
+- **Activity:** default branch updated 2026-09-26; 14 open issues; last tagged release 2024-05-31.
+- **Behaviour on a Pi Zero:** not applicable, because it runs only in CI, never on the Pi.
+- **Replaceability:** high. The same effect is available with a few lines of `qemu-user-static`, `binfmt` and `chroot` in a workflow; the action just packages mounting, resizing and CPU selection.
+- **Risk:** it runs with `sudo` on the runner and executes whatever commands we give it. Pinned to a commit SHA, as for any third-party action; review the diff before moving the pin.
+
+## Open questions
+- Does the Zero W emulation (`arm1176`) cope with building and running everything `setup.sh start` needs? Only a run will say.
+- How long does the libgphoto2 build take under emulation, and can the result be cached between runs?
+- Should an unattended install mode (no prompts) be part of US-01? The CI workaround is two piped answers.
+- Is Bookworm (oldstable) still worth testing once Trixie is current? The docs say both are supported.
+
+## Sources
+- [pguyot/arm-runner-action](https://github.com/pguyot/arm-runner-action): README, `action.yml`, `download_image.sh` (read through the GitHub API during this spike).
+- [GitHub changelog: arm64 hosted runners for public repositories are generally available](https://github.blog/changelog/2025-08-07-arm64-hosted-runners-for-public-repositories-are-now-generally-available/) and [arm64 standard runners in private repositories](https://github.blog/changelog/2026-01-29-arm64-standard-runners-are-now-available-in-private-repositories).
+- [Debian wiki: RaspberryPi/qemu-user-static](https://wiki.debian.org/RaspberryPi/qemu-user-static).
+- Raspberry Pi OS image URLs and `.sha256` files on `downloads.raspberrypi.com` (headers fetched, images not downloaded).

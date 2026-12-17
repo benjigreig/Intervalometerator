@@ -15,9 +15,10 @@ If you're picking up the work, whether you're a person or an AI session, read th
 | [jobs-to-be-done.md](jobs-to-be-done.md) | What builders and maintainers are trying to get done |
 | [user-stories.md](user-stories.md) | What's being built, with acceptance criteria |
 | [decision-log.md](decision-log.md) | Every significant decision |
+| [research/](research/) | Evidence behind decisions: [installer-testing-in-ci.md](research/installer-testing-in-ci.md) (INTV-5) |
 | [architecture.md](architecture.md) | How the system works today (upstream v5.0.2), with open questions for upstream |
 | [work-log.md](work-log.md) | Session by session progress |
 
-Created when first needed: `adr/` (hard-to-undo decisions, with dependency assessments) and `research/` (evidence and experiments).
+Created when first needed: `adr/` (hard-to-undo decisions, with dependency assessments).
 
 Live work is tracked in Plane, project **Intervalometerator (`INTV`)**.
