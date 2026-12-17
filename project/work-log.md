@@ -19,10 +19,10 @@ A running record of each working session: what was done, what was decided, and w
 
 **Decided:** D-011 (accepted).
 
-**Plane changes this session:** INTV-4 to In Progress, then In Review.
+**Plane changes this session:** INTV-4 to In Progress, then In Review; created INTV-40 (browser tests, module 1) and removed that criterion from INTV-4's description.
 
 **Open questions:**
-- Benji: INTV-4's acceptance criteria also ask for browser (e2e) tests at phone and desktop widths. Not done; I suggest a separate ticket (needs Playwright) and had asked, but you hadn't said yet.
+- Browser (e2e) tests at phone and desktop widths moved out of INTV-4 into INTV-40 (Benji's call, 2026-12-17).
 - Not checked: whether python-gphoto2's own virtual camera works here. The fake camera only fails to connect, so the camera, transfer and copy paths have no tests yet.
 
 **Next:**
