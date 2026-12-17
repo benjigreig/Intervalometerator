@@ -14,6 +14,7 @@ This project follows the `product-deputy` skill. **Tracking:** plane. **Commits:
 - `project/work-log.md`: where things stand. Read the latest entries first.
 - `project/user-stories.md`: what's being built. Every change traces to a story (`US-NN`).
 - `project/decision-log.md`: why things are the way they are. Check it before reversing a choice.
+- `project/architecture.md`: how the system works today (upstream v5.0.2), and the open questions for upstream. Update it when a change alters the architecture.
 - `project/adr/`: full records of hard-to-undo decisions (created with the first ADR).
 - `project/research/`: evidence and experiments behind decisions (created with the first note).
 - `project/problem-statement.md` and `project/jobs-to-be-done.md`: who it's for.

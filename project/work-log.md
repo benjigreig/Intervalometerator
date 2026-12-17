@@ -10,6 +10,29 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-17 · Claude Code (INTV-2: architecture as found)
+**Done:**
+- Surveyed the Flask app, Celery tasks, helper scripts, systemd units, nginx site, `setup.sh` and the Arduino I2C handlers, and wrote [architecture.md](architecture.md): overview diagram, Pi and Arduino contract, web tier and routes, background work, scripts and timers, install and upgrade, where state lives, dependencies, and 11 open questions for upstream. No code was changed.
+- Checked what could be checked from the code: the 3:30am `setTime` run **is** scheduled (cron, `setup.sh:973`) but without `sudo`; the hourly cron entries and the boot services for `cameraTransfer` and `piTransfer` can both fire, and nothing locks them.
+- Recorded from the code as facts, each with a line reference and "no rationale known" where it applies: why the app ships as `.py.new` (section 7), the single-file structure (section 10) and the Arduino I2C protocol (section 2.1).
+
+**Decided:** nothing. No decision-log entries.
+
+**Plane changes this session:**
+- INTV-2: moved to In Progress, then to In Review; progress comments.
+- Created INTV-35 (bug, security, upstream, high): plain-text web passwords. Linked from INTV-15 and INTV-10 by comment, and named in INTV-35's description (Plane CE has no relations).
+- Created INTV-36 (bug, medium): copy and transfer triggers can overlap, with no lock.
+- Created INTV-37 (bug, medium): 3:30am `setTime` cron run lacks root.
+
+**Open questions:**
+- Benji: review architecture.md. The questions in section 11 wait on upstream (Greig) and are not answered by the repo.
+- INTV-36 and INTV-37 are from reading the code. Both need a Pi to confirm.
+- INTV-3 and INTV-4 plan: waiting on Benji's answers (stub the hardware at import versus refactor first; whether Playwright browser tests are a separate ticket).
+
+**Next:**
+- Claude Code: INTV-3 (ruff and shellcheck), then INTV-4 (pytest harness), once the plan is agreed.
+- Benji: review architecture.md, then move INTV-2 to Done.
+
 ## 2026-12-17 · Benji + chat (kickoff)
 **Done:**
 - Assessed upstream v5.0.2 (commit 246f3e7): code, docs, `setup.sh`, the Flask app and all open and recent closed GitHub issues. Findings are summarised in [problem-statement.md](problem-statement.md).
