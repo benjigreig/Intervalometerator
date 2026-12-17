@@ -3,3 +3,15 @@
 ruff~=0.17
 shellcheck-py~=0.12
 pytest~=9.0
+
+# The web app's own libraries, so the tests can import it on a laptop. The Pi gets these from setup.sh.
+# smbus2 and gphoto2 are deliberately absent: tests/fakes.py stands in for them (D-011).
+flask
+flask-login
+flask-caching
+celery[redis]
+psutil
+packaging
+pillow
+requests
+werkzeug

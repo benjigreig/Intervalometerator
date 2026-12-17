@@ -12,7 +12,7 @@ Every significant product, design, architecture and process decision, with the c
 |---|---|
 | [Product](#product) | D-001, D-002 |
 | [Architecture and platform](#architecture-and-platform) | none yet |
-| [Ways of working](#ways-of-working) | D-003 to D-010 |
+| [Ways of working](#ways-of-working) | D-003 to D-011 |
 
 ---
 
@@ -144,3 +144,15 @@ _None yet. Hard-to-undo choices (for example the web framework, background tasks
 **Why:** the checks have to be green before they can block a bad change (US-17), and a baseline kept in the config files, not in the code, keeps the diff against upstream clean. New findings in rules that are on still fail.
 
 **Consequences:** the ignore lists are debt and are tracked by INTV-38. The Python rules that change behaviour (E711, E712, E722) wait for the INTV-4 tests.
+
+### D-011 · Test the web app by faking the hardware at import, without changing the app
+**Date:** 2026-12-17 · **Decided by:** Benji (on Claude's recommendation) · **Status:** Accepted · **Links:** INTV-4, INTV-11
+
+**Decision:** The tests load `intvlm8r.py.new` as it is and put fake `smbus2` and `gphoto2` modules in `sys.modules` first, swap Redis for an in-memory cache, and point `HOME` and the settings file at a temporary folder. No application code changes for testability.
+
+**Alternatives considered:**
+- Refactor the hardware access behind a thin module first, then test through it: cleaner, but it pre-empts the web app structure decision (INTV-11) and changes untested code.
+
+**Why:** the app opens the I2C bus, camera logging and Redis when it is imported, so faking at import is the least invasive way to get a safety net before anything is refactored. The fakes are not a replacement for testing on a Pi.
+
+**Consequences:** when INTV-11 restructures the app, the import-time loading in `tests/conftest.py` is replaced by whatever seam it creates. The fake camera only fails to connect so far; richer camera behaviour (and whether python-gphoto2's own virtual camera can be used) is still to be checked.

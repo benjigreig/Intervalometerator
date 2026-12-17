@@ -112,6 +112,7 @@ Lists come from `intvlm8r.py.new` lines 271-3032 and the `127.0.0.1` checks at 5
   | `initiateHeartbeat` | 1455 | 60 s | Requests the monitoring URL and logs the result |
   | `copyNow` | 2562 | 1800 s | Sends `WC` to wake the camera, claims the USB device (6 tries, 1 s apart), copies new images, optionally deletes and renames |
   | `newThumbs` | 2645 | 1800 s | Builds thumbnails and EXIF data (RAW through `rawpy`) |
+- **Every page load asks the Celery workers what they are doing.** A `before_request` hook (`getCeleryTasks`, `intvlm8r.py.new:2749-2784`) broadcasts an `inspect().stats()` and `.active()` to `celery_worker@<hostname>` through Redis, so the page can show a running task's progress. With no workers or no Redis, each request waits about six seconds in the test harness (measured on a laptop, not a Pi). *No rationale known for inspecting on every request rather than only when a task has been started.*
 - The Celery `--time-limit=300` and the tasks' own `time_limit=1800` differ. Which one wins in practice is not checked *(unverified)*.
 - `/copyNow` builds the chain `copyNow` then (if `transferDay == 'afterCopy'`) `transferNow` then `newThumbs` (`intvlm8r.py.new:1085-1091`).
 
@@ -185,7 +186,8 @@ Recorded for Greig (and Rocky). None of these is answered by the repo, so none i
 8. **AP-mode test.** `setup.sh` says it doesn't know whether `VENV_ACTIVE` or `VENV_REQUIRED` is the right test for choosing `make_ap_nmcli`. Which was intended?
 9. **Duplicate wiring.** Is anything beyond `setup.sh` needed to keep `.new`, `.old` and `.py` in step, or is `setup.sh` the only mechanism?
 10. **Interrupt routine.** `receiveEvent` calls `rtc.update()` for query `0` although the comment asks for minimum work in the interrupt. Is that safe on the hardware, and was it tested with a failing RTC (the `20000000` reply)?
-11. **Passwords.** Is plain-text storage in `intvlm8r.py` intended, or is the commented-out `check_password_hash` path the intended future? (INTV-35.)
+11. **Per-request Celery inspection.** Is the `inspect()` broadcast in `getCeleryTasks` on every request deliberate, and how long does it take on a Pi Zero when the worker is busy?
+12. **Passwords.** Is plain-text storage in `intvlm8r.py` intended, or is the commented-out `check_password_hash` path the intended future? (INTV-35.)
 
 ## Related tickets
 INTV-2 (this document), INTV-10, INTV-15, INTV-35 (plain-text passwords), INTV-36 (overlapping transfer triggers), INTV-37 (nightly `setTime` without root).

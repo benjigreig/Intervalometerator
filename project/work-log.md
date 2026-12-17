@@ -10,6 +10,24 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-17 · Claude Code (INTV-4: test harness)
+**Done:**
+- Added `tests/` with pytest: a fake Arduino on the I2C bus (healthy replies by default; a faulty-RTC `20000000`, an I2C read failure and failed writes can be switched on), a fake `gphoto2` whose camera isn't connected, and a conftest that loads `intvlm8r.py.new` unchanged (D-011). 14 tests pass in under a second.
+- Every test carries `@pytest.mark.story('US-NN', 'title')`; the suite fails collection if a test has none or names a story that isn't in `user-stories.md`, and shows each test as `US-NN: title`.
+- Found while profiling: every page load runs a Celery `inspect()` broadcast (`getCeleryTasks`, `intvlm8r.py.new:2749`), which made each request take about six seconds without Redis. The tests fake it. Recorded in architecture.md (section 4, question 11).
+- Python also warns about an invalid escape sequence, `"DCIM/\S*"` at `intvlm8r.py.new:2135`; it works today but will stop working in a future Python. Not fixed (INTV-38).
+
+**Decided:** D-011 (accepted).
+
+**Plane changes this session:** INTV-4 to In Progress, then In Review.
+
+**Open questions:**
+- Benji: INTV-4's acceptance criteria also ask for browser (e2e) tests at phone and desktop widths. Not done; I suggest a separate ticket (needs Playwright) and had asked, but you hadn't said yet.
+- Not checked: whether python-gphoto2's own virtual camera works here. The fake camera only fails to connect, so the camera, transfer and copy paths have no tests yet.
+
+**Next:**
+- INTV-6 (run lint and tests in CI), INTV-38 (pay down the lint baseline, now that tests exist), then tests for the copy and transfer logic.
+
 ## 2026-12-17 · Claude Code (INTV-3: lint)
 **Done:**
 - Added ruff (E4, E7, E9, F) and shellcheck (warnings and errors) with one command, `scripts/lint.sh`, plus `pyproject.toml`, `.shellcheckrc`, `requirements-dev.txt` and a `.gitignore`. It lints `intvlm8r.py.new` too. A seeded undefined name and unsafe shell were both caught.
