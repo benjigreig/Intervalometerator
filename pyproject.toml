@@ -17,7 +17,6 @@ select = ["E4", "E7", "E9", "F"]
 # pays it down, one rule per commit. Counts are findings at that date.
 ignore = [
     "E701",  #  5: multiple statements on one line (colon)
-    "E703",  #  7: useless semicolon
     "E711",  # 19: comparison to None with ==
     "E712",  # 12: comparison to True/False with ==
     "E722",  # 18: bare except

@@ -532,7 +532,7 @@ def getArduinoDate():
         rawDate = str(readFromArduino("0", "String", False))
         if rawDate != 'Unknown':
             formattedDate = datetime.strptime(rawDate, '%Y%m%d').strftime('%Y %b %d')
-        time.sleep(0.5);
+        time.sleep(0.5)
     except Exception as e:
         app.logger.debug(f'Exception in getArduinoDate: {e}')
     return formattedDate
@@ -544,7 +544,7 @@ def getArduinoTime():
         rawTime = str(readFromArduino("1", "String", False))
         if rawTime != 'Unknown':
             formattedTime = rawTime[0:2] + ":" + rawTime[2:4] + ":" + rawTime[4:6]
-        time.sleep(0.5);
+        time.sleep(0.5)
     except Exception as e:
         app.logger.debug(f'Exception in getArduinoTime: {e}')
     return formattedTime
@@ -1240,8 +1240,8 @@ def thermal():
                 dayTempMin = freezing # Reset to 'freezing' for positive-days to ensure the scale is zero-referenced
             dayTempMin = convertTemp(dayTempMin, thermalUnits)
             dayTempMax = convertTemp(dayTempMax, thermalUnits)
-            dayTempMinScale = math.floor(dayTempMin/5)*5;                   # Rounds Min temp to nearest 5 so the table can auto-scale
-            dayTempMaxScale = max((freezing+10),math.ceil(dayTempMax/5)*5); # Rounds Max temp to nearest 5 so the table can auto-scale
+            dayTempMinScale = math.floor(dayTempMin/5)*5                   # Rounds Min temp to nearest 5 so the table can auto-scale
+            dayTempMaxScale = max((freezing+10),math.ceil(dayTempMax/5)*5) # Rounds Max temp to nearest 5 so the table can auto-scale
                                                                             # Wrapping in 'max' constrains lower result to a minimum positive excursion of 10 degrees,
                                                                             # and also prevents a /0 error if the Arduino doesn't respond as expected.
             # The graticule needs to step in 2's and 7's if F, not 0's and 5's:
@@ -1824,9 +1824,9 @@ def connectCamera(retries):
                     camera.exit()
                     return None, None, None, True
                 if retries % 2 == 0:
-                    time.sleep(1.5);    # Pause after waking
+                    time.sleep(1.5)    # Pause after waking
                 else:
-                    time.sleep(0.5);  # Brief pause before looping
+                    time.sleep(0.5)  # Brief pause before looping
                 retries += 1
             app.logger.debug('connectCamera returning 3 values')
             return camera, context, config, True
@@ -2568,7 +2568,7 @@ def copyNow(self):
     retries = 0
     filesToCopy = []
     while True:
-        time.sleep(1);  # Pause between retries
+        time.sleep(1)  # Pause between retries
         retries += 1
         if retries >= 6:
             #We've waited too long. Abort.
