@@ -2,6 +2,10 @@
 # See project/research/installer-testing-in-ci.md. Manual only (Actions tab > Run workflow) until it is
 # proven, so it can't make normal pushes fail. Not part of the "Checks" workflow yet.
 #
+# Two ways to start it. GitHub only offers "Run workflow" for workflows on the default branch (master,
+# which mirrors upstream and gets none of our work, D-009), so while this lives on next it also runs
+# by itself, with the defaults (trixie, check), when a push to next changes this file.
+#
 # How it works: it downloads a pinned 32-bit Raspberry Pi OS Lite image, checks its hash, mounts it and
 # runs commands inside it under QEMU user-mode emulation (a chroot, not a booted system), pretending to be
 # a Pi Zero W (arm1176). So real Raspberry Pi OS packages and a real armv6 userland are used, but there is
@@ -9,6 +13,9 @@
 name: Install check (proof of concept)
 
 on:
+  push:
+    branches: [next]
+    paths: [.github/workflows/install-check.yml]
   workflow_dispatch:
     inputs:
       os:
@@ -27,7 +34,7 @@ permissions:
 
 jobs:
   install:
-    name: ${{ inputs.os }}, ${{ inputs.stage }}
+    name: ${{ inputs.os || 'trixie' }}, ${{ inputs.stage || 'check' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -42,7 +49,7 @@ jobs:
 
       - name: Choose the image
         run: |
-          if [ "${{ inputs.os }}" = bookworm ]; then
+          if [ "${{ inputs.os || 'trixie' }}" = bookworm ]; then
             echo "IMAGE_URL=$BOOKWORM_URL"   >> "$GITHUB_ENV"
             echo "IMAGE_SHA256=$BOOKWORM_SHA256" >> "$GITHUB_ENV"
           else
@@ -85,7 +92,7 @@ jobs:
             id pi || useradd --create-home --shell /bin/bash pi
             echo 'pi ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/010_pi-nopasswd
             ls /home/pi/Intervalometerator | head
-            if [ "${{ inputs.stage }}" = check ]; then
+            if [ "${{ inputs.stage || 'check' }}" = check ]; then
               cd "/home/pi/Intervalometerator/Raspberry Pi"
               bash -n setup.sh && echo "setup.sh parses"
               ./setup.sh || true     # no argument: should print the usage line and exit 1

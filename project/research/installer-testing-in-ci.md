@@ -51,7 +51,7 @@ Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f
 - **Couldn't:** that services actually start, that I2C and GPIO work, the shutdown handshake, camera transfers, and access-point mode. Those remain manual checks on a Pi (`[install]` scenarios that need hardware stay `[review]` in the stories).
 
 ## Proof of concept
-`.github/workflows/install-check.yml`, manual only (`workflow_dispatch`), so it can't fail normal pushes. Inputs: `os` (trixie or bookworm) and `stage` (`check` or `start`).
+`.github/workflows/install-check.yml`. It can be started by hand (`workflow_dispatch`, inputs `os` (trixie or bookworm) and `stage` (`check` or `start`)), but GitHub only lets you run or trigger a workflow by hand once it is on the default branch, and the default branch here is `master`, which mirrors upstream (D-009). So while it lives on `next` it also runs by itself, with the defaults (trixie, `check`), when a push to `next` changes the workflow file. It never runs on other pushes, so it can't fail normal work. Found when `gh workflow run` returned 404 on 2026-12-17.
 - `check`: boots the image's userland, creates the `pi` user, checks `setup.sh` parses, runs it with no argument (expects the usage line) and runs `setup.sh test` (expects FAILs, since nothing is installed). This answers whether the approach works at all.
 - `start`: follows the documented sequence (venv, repo files into `~`, `sudo ./setup.sh start`), feeding the two prompts. Expected to be slow, and may fail on the gphoto2 build or on things the chroot lacks.
 
