@@ -10,6 +10,23 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-18 · Claude Code (INTV-5: the real install completes in CI)
+**Done:**
+- After the boot-config fix, `setup.sh start` ran to the end on Trixie under emulated ARMv6 (run 50283059583, 40 min 44 s, green). libgphoto2 from source took about 25 minutes this time (14.5 on the previous run).
+- Recorded it in [research/installer-testing-in-ci.md](research/installer-testing-in-ci.md), with what the green does and doesn't mean: the workflow doesn't assert on the final `setup.sh test`, and `start` doesn't install the web app (that's `setup.sh web`).
+- Found, unverified: the gphoto2 shortcuts step reported gphoto2 "not found" right after installing it, possibly because `python` isn't the venv's under `sudo -E` (`setup.sh:535`). Not yet a ticket.
+
+**Not done:** `setup.sh web`, assertions, Bookworm, and the upgrade path.
+
+**Decided:** nothing.
+
+**Plane changes this session:** a results comment on INTV-5.
+
+**Open questions:**
+- Benji: close the spike and make a follow-up ticket for the real CI install check? And raise the gphoto2 shortcuts finding as a bug once checked?
+
+---
+
 ## 2026-12-18 · Claude Code (INTV-5: first real install run)
 **Done:**
 - Ran `setup.sh start` on Trixie under emulation (run 50060649216, commit `759c1e1`). It failed after 23 minutes, at the "Enabling i2c" step: `/boot/firmware/config.txt` doesn't exist because the image's boot partition isn't mounted in the chroot. A CI artefact, not an installer bug.

@@ -5,7 +5,7 @@ Evidence for INTV-5 (a spike), kept under D-006. It compares ways to run `setup.
 
 - **Checked** means read from a source or fetched during this spike (link given).
 - **(unverified)** means from memory or inference, not seen running.
-- **Status of the proof of concept:** the `check` stage has run on Trixie and passed. The `start` stage (the real install) and Bookworm have **not** run. Each result below names its run.
+- **Status of the proof of concept:** on Trixie, `check` and `start` have both run and passed (run 4 is the real install, 41 minutes). `setup.sh web`, assertions on the result, and Bookworm have **not** run. Each result below names its run.
 
 ## The question
 How can CI check that a fresh install and an upgrade work, without real Pi hardware? Timebox: half a day of research and one proof of concept.
@@ -70,9 +70,16 @@ Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f
 - Then `Enabling i2c`, which failed: `./setup.sh: line 510: /boot/firmware/config.txt: No such file or directory` (exit 1). The image's boot partition isn't mounted in the chroot, and `setup.sh` appends to that file without checking it exists. On a real Pi it exists, so this is a CI artefact and not a bug in the installer.
 - Not reached: everything after the i2c step (nginx site, systemd units, cron entries, `setup.sh test`).
 
-**What this proves:** the emulated Pi Zero W environment starts quickly (about 2.5 minutes including the 580 MB download, with the image cached on later runs), and `setup.sh` runs in it. **What it doesn't prove yet:** that `setup.sh start` completes (it stopped at the i2c step; the workflow now creates the missing file), whether `systemctl enable` works in the chroot, or anything on Bookworm.
+**Run 4** ([50283059583](https://github.com/benjigreig/Intervalometerator/actions/runs/50283059583), Trixie, `start`, commit `9336509`): **green, 40 min 44 s. `setup.sh start` ran to the end under emulated ARMv6.**
+- Timings: packages and pip about 7 minutes; libgphoto2 from source **about 25 minutes** (11:20:50 to 11:45:35; run 3 took 14.5, so expect a spread on shared runners); python-gphoto2 about 5 minutes.
+- The i2c step now works: it wrote `dtparam=i2c1=on`, `dtparam=i2c_arm=on` and the `/etc/modules` entries.
+- `start` doesn't install the web app. That is the separate `setup.sh web` step in the docs, so the final `setup.sh test` correctly shows FAIL for the nginx site, `intvlm8r`, `cameraTransfer`, `piTransfer`, `setTime` and `celery` units. It also fails the i2c checks (no `/dev/i2c-1`, and the docs say a reboot is needed first) and the network check (no NetworkManager running). All expected in a chroot.
+- **The workflow does not assert on that final `test` output**, so this green means "`setup.sh start` exited 0", nothing more. A real check needs assertions on the files that should exist.
+- **Worth a look (unverified whether real or a CI artefact):** `Creating gphoto2 shortcuts` warned `Package(s) not found: gphoto2` and `Unable to find installed gphoto2 to create shortcuts`, even though python-gphoto2 had just installed. `setup.sh:535` runs `python -m pip show gphoto2` when a venv is active; under `sudo -E` the `python` found may not be the venv's. If so, the shortcuts are also missing on real installs run the documented way. Needs a check on a Pi or a CI step that prints `which python`.
 
-## Provisional recommendation (to confirm after the runs)
+**What this proves:** the emulated Pi Zero W environment starts quickly (about 2.5 minutes including the 580 MB download, with the image cached on later runs), and `setup.sh` runs in it. **What it doesn't prove yet:** that `setup.sh start` completes whether `setup.sh web` completes (it needs a login and password prompt answered), whether the units are enabled correctly, or anything on Bookworm.
+
+## Provisional recommendation (supported by runs 2 and 4; still to confirm for `web` and Bookworm)
 1. **Use option A as the install check in CI**, on both Bookworm and Trixie 32-bit, scoped to "installs cleanly and files are in place", run on pull requests that touch `setup.sh` or the service files, and nightly (not on every push, if it takes long).
 2. **Add option C only if** a 64-bit install path is supported (INTV-7 decides).
 3. **Keep option D** as an optional manual run for releases, and keep hardware behaviour as a manual checklist.
