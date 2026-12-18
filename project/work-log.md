@@ -10,6 +10,23 @@ A running record of each working session: what was done, what was decided, and w
 
 ---
 
+## 2026-12-18 · Claude Code (INTV-5: first real install run)
+**Done:**
+- Ran `setup.sh start` on Trixie under emulation (run 50060649216, commit `759c1e1`). It failed after 23 minutes, at the "Enabling i2c" step: `/boot/firmware/config.txt` doesn't exist because the image's boot partition isn't mounted in the chroot. A CI artefact, not an installer bug.
+- Measured what was slow: libgphoto2 from source about 14.5 minutes, python-gphoto2 about 2, everything else before it about 6. Far better than my guess of an hour or more.
+- Fixed the workflow to create an empty `/boot/firmware/config.txt` before the install. Recorded run 3 in the research note.
+
+**Not done:** the install hasn't completed, so the nginx site, units, cron entries and `setup.sh test` after it are unchecked. Bookworm hasn't run.
+
+**Decided:** nothing.
+
+**Plane changes this session:** a results comment on INTV-5 (stays In Progress).
+
+**Open questions:**
+- Benji: push to rerun `start` with the fix.
+
+---
+
 ## 2026-12-18 · Claude Code (INTV-5: first install-check results)
 **Done:**
 - Ran the proof of concept twice on Trixie (`check` stage). Run 1 went green but was invalid: `setup.sh` hit `Permission denied` (no executable bit in git) and my `|| true` hid it; I called it a pass before reading the log. Fixed in `a2ca98b` (run through bash, create the venv first, assert on output). Run 2 is a real pass: `setup.sh` ran under emulated ARMv6, printed its usage line with exit 1, and `setup.sh test` gave the expected PASS and FAIL lines. About 2.5 minutes each.

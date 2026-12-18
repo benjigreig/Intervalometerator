@@ -93,6 +93,9 @@ jobs:
             echo 'pi ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/010_pi-nopasswd
             # The documented start (docs/step1-setup-the-Pi.md): a venv, then the repo files into ~.
             # setup.sh insists on an active venv on Bookworm and later, before it looks at its arguments.
+            # The image's boot partition isn't mounted in the chroot, but setup.sh appends to
+            # /boot/firmware/config.txt (the i2c step). Provide an empty one, as on a real Pi.
+            mkdir -p /boot/firmware && touch /boot/firmware/config.txt
             apt-get update
             apt-get install -y python3-venv git
             sudo -u pi bash -c 'cd ~ && python3 -m venv venv'

@@ -44,7 +44,7 @@ Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f
 - **Not found:** a known report of a Pi installer script like this one running in the action. Treat compatibility as unproven until the proof of concept has run.
 
 ### Why the libgphoto2 build matters
-`setup.sh` compares the installed libgphoto2 and python-gphoto2 with the latest releases and **builds from source** if it is behind (`setup.sh:326-390`). On a clean image it will always build. Compiling a large C library under user-mode emulation is slow *(unverified, probably an hour or more; a GitHub job is limited to six hours)*. This is the strongest reason to treat INTV-8 (how gphoto2 is installed) as part of the CI story: a prebuilt or pinned package would make the install check fast.
+`setup.sh` compares the installed libgphoto2 and python-gphoto2 with the latest releases and **builds from source** if it is behind (`setup.sh:326-390`). On a clean image it will always build. Compiling a large C library under user-mode emulation is slow: measured at about 14.5 minutes on Trixie (run 3), plus about 2 minutes for python-gphoto2. This is the strongest reason to treat INTV-8 (how gphoto2 is installed) as part of the CI story: a prebuilt or pinned package would make the install check fast.
 
 ## What an install check could and couldn't prove
 - **Could:** a fresh install on Bookworm and Trixie finishes without error; files, units, the nginx site and cron entries end up in place (`setup.sh test`); an upgrade over a previous install keeps the secret key and users (US-05) by installing twice with a change between.
@@ -64,7 +64,13 @@ Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f
 - `setup.sh test` on a bare system printed PASS for "desktop OS not installed" and FAIL for each missing file (nginx site, the units, `i2c_arm_baudrate`, `i2c-dev`), as asserted.
 - **A false PASS to know about:** it also printed `PASS: nginx service is running` (and intvlm8r, celery, redis) on a system with none of them installed. In a chroot, `systemctl is-active` is ignored and reports success (`Running in chroot, ignoring command 'is-active'`). So **`setup.sh test` can't be trusted for "is the service running" in this setup**. A CI check must assert on files and enabled units instead, or on its own checks.
 
-**What this proves:** the emulated Pi Zero W environment starts quickly (about 2.5 minutes including the 580 MB download, with the image cached on later runs), and `setup.sh` runs in it. **What it doesn't prove yet:** that `setup.sh start` completes, how long the libgphoto2 build takes, whether `systemctl enable` works in the chroot, or anything on Bookworm.
+**Run 3** ([50060649216](https://github.com/benjigreig/Intervalometerator/actions/runs/50060649216), Trixie, `start`, commit `759c1e1`): **failed after 23 minutes, but got a long way.** Timings from the log:
+- Pi OS packages, pip installs (Flask, Celery, Redis and the rest from piwheels) and the repo move: about 6 minutes.
+- **libgphoto2 built from source: about 14.5 minutes** (13:17:21 to 13:31:49). python-gphoto2 build: about 2 minutes. This is far less than my guess of "an hour or more".
+- Then `Enabling i2c`, which failed: `./setup.sh: line 510: /boot/firmware/config.txt: No such file or directory` (exit 1). The image's boot partition isn't mounted in the chroot, and `setup.sh` appends to that file without checking it exists. On a real Pi it exists, so this is a CI artefact and not a bug in the installer.
+- Not reached: everything after the i2c step (nginx site, systemd units, cron entries, `setup.sh test`).
+
+**What this proves:** the emulated Pi Zero W environment starts quickly (about 2.5 minutes including the 580 MB download, with the image cached on later runs), and `setup.sh` runs in it. **What it doesn't prove yet:** that `setup.sh start` completes (it stopped at the i2c step; the workflow now creates the missing file), whether `systemctl enable` works in the chroot, or anything on Bookworm.
 
 ## Provisional recommendation (to confirm after the runs)
 1. **Use option A as the install check in CI**, on both Bookworm and Trixie 32-bit, scoped to "installs cleanly and files are in place", run on pull requests that touch `setup.sh` or the service files, and nightly (not on every push, if it takes long).
@@ -82,7 +88,7 @@ Read from `Raspberry Pi/setup.sh` and `docs/step1-setup-the-Pi.md` (commit `246f
 ## Open questions
 - Does the Zero W emulation (`arm1176`) cope with building and running everything `setup.sh start` needs? Only a `start` run will say.
 - How should the install check assert success, given that `setup.sh test` reports services as running inside a chroot?
-- How long does the libgphoto2 build take under emulation, and can the result be cached between runs?
+- Can the libgphoto2 build (about 14.5 minutes under emulation) be cached between runs? It is the largest single cost.
 - Should an unattended install mode (no prompts) be part of US-01? The CI workaround is two piped answers.
 - Is Bookworm (oldstable) still worth testing once Trixie is current? The docs say both are supported.
 
