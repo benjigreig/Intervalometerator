@@ -20,10 +20,10 @@ A running record of each working session: what was done, what was decided, and w
 
 **Decided:** nothing.
 
-**Plane changes this session:** a results comment on INTV-5.
+**Plane changes this session:** INTV-5 findings written into its description, moved to In Review, with a results comment and a link comment. New ticket **INTV-41** "CI: check that a fresh install works on Bookworm and Trixie" (type: chore, medium, Backlog, module 1), which also carries the gphoto2 shortcuts check.
 
 **Open questions:**
-- Benji: close the spike and make a follow-up ticket for the real CI install check? And raise the gphoto2 shortcuts finding as a bug once checked?
+- Benji: review the research note, then move INTV-5 to Done. The recommendation is provisional; the installer ADR (INTV-7) decides.
 
 ---
 
